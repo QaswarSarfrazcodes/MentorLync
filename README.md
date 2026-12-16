@@ -2,7 +2,9 @@
 
 **Executive Mentorship & Real-Time Advisory Platform**
 
-MentorLync is a production-grade Flutter application (Android + iOS) that connects individuals seeking high-impact advice with verified human experts for 1:1 chat, voice, and video consultations. It features an integrated Gemini-powered AI Assistant to help seekers synthesize agendas and prepare sharper questions prior to consultations, while guaranteeing escrow protection and keeping all communication securely in-app without exchanging personal phone numbers.
+MentorLync is a Flutter application (Android + iOS), currently in development, that will connect individuals seeking high-impact advice with verified human experts for 1:1 chat, voice, and video consultations. It features an integrated Gemini-powered AI Assistant to help seekers synthesize agendas and prepare sharper questions prior to consultations, while guaranteeing escrow protection and keeping all communication securely in-app without exchanging personal phone numbers.
+
+> **Status: in progress.** Implemented so far: splash screen and three onboarding screens (expert discovery, chat/call, AI co-pilot). Chat, voice/video calls, credits and the Gemini assistant are designed (see `docs/`) but not built yet.
 
 ---
 
@@ -250,10 +252,10 @@ flowchart TD
 ## Project Specifications
 
 Full documentation specifications converted from official project deliverables:
-- **[Product Requirements Document (PRD)](MentorLync_PRD.md)**
-- **[Software Requirements Specification (SRS)](MentorLync_SRS.md)**
-- **[Technical Requirements Document (TRD)](MentorLync_TRD.md)**
-- **[UI/UX Screen Specifications](Desighn.md)**
+- **[Product Requirements Document (PRD)](docs/MentorLync_PRD.md)**
+- **[Software Requirements Specification (SRS)](docs/MentorLync_SRS.md)**
+- **[Technical Requirements Document (TRD)](docs/MentorLync_TRD.md)**
+- **[UI/UX Screen Specifications](docs/DESIGN.md)**
 
 ---
 

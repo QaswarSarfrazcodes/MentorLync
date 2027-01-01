@@ -1,8 +1,10 @@
 # MentorLync
 
-**Executive Mentorship & Real-Time Advisory Platform**
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-MentorLync is a production-grade Flutter application (Android + iOS) that connects individuals seeking high-impact advice with verified human experts for 1:1 chat, voice, and video consultations. It features an integrated Gemini-powered AI Assistant to help seekers synthesize agendas and prepare sharper questions prior to consultations, while guaranteeing escrow protection and keeping all communication securely in-app without exchanging personal phone numbers.
+MentorLync is a Flutter app that connects people who want advice with experts for 1:1 sessions. A seeker finds an expert and sends a request. Once the expert accepts, the two can chat, start a video call and get an AI summary of the conversation.
+
+> **Status: in progress.** The main flow is written, from sign in to chat. It needs your own Supabase project to run (see [Getting Started](#getting-started)). Payments, expert verification and safety reporting are planned and not built.
 
 ---
 
@@ -12,16 +14,24 @@ The codebase is organized into a modular, testable architecture:
 
 ```
 lib/
-├── main.dart                      # App entry point & OnboardingFlowCoordinator
-├── screens/                       # Screen routes and views
-│   ├── splash_screen.dart         # SCR-01: Determinate credential loading splash
-│   ├── onboarding_screen_1_find_expert.dart # SCR-02: Vetted mentor discovery
-│   ├── onboarding_screen_2_chat_call.dart   # SCR-03: WebRTC in-app calling & chat
-│   └── onboarding_screen_3_ai_copilot.dart  # SCR-04: AI Co-Pilot & agenda builder
+├── main.dart                      # App entry point, onboarding flow and role selection
+├── core/
+│   └── backend.dart               # Supabase settings and current user helpers
+├── screens/
+│   ├── splash_screen.dart         # SCR-01: Splash
+│   ├── onboarding_screen_1_find_expert.dart # SCR-02: Find an expert
+│   ├── onboarding_screen_2_chat_call.dart   # SCR-03: Chat and calls
+│   ├── onboarding_screen_3_ai_copilot.dart  # SCR-04: AI co-pilot
+│   ├── auth_screen.dart           # Email sign up and sign in
+│   ├── home_screen.dart           # Experts, Sessions and Profile tabs
+│   └── chat_screen.dart           # Real time chat, video call and AI summary
 ├── theme/
-│   └── mentorlync_colors.dart     # Two-color brand design system (Teal #0D9488 + White)
+│   └── mentorlync_colors.dart     # Colours and text styles
 └── widgets/
-    └── onboarding_common.dart     # Reusable components (PillBadge, FeatureCards, CTA buttons)
+    └── onboarding_common.dart     # Shared onboarding components
+supabase/
+├── schema.sql                     # Tables and row level security policies
+└── functions/session-summary/     # Edge Function that calls the Groq API
 ```
 
 ---
@@ -40,7 +50,9 @@ MentorLync adheres strictly to the locked two-color brand system:
 ## Screen Workflow Diagrams (Ground Level)
 
 ### 1. Master Navigation & State Orchestration Workflow
-The root coordinator (`OnboardingFlowCoordinator`) manages a non-scrollable `PageView` with an animated `PageController` stepping through the initial lifecycle before handing off to the Flutter `Navigator` stack for authentication and role selection.
+The root coordinator (`OnboardingFlowCoordinator`) manages a non-scrollable `PageView` with an animated `PageController` stepping through the initial lifecycle before handing off to the Flutter `Navigator` stack for role selection, sign in and the home screen.
+
+The mentor, prices, ratings and figures shown on the onboarding screens are sample content.
 
 ```mermaid
 flowchart TD
@@ -66,15 +78,20 @@ flowchart TD
     subgraph Stack_Navigation ["Route Stack"]
         NavPush --> SCR05["SCR-05: RoleSelectionScreen"]
         SCR05 -- "AppBar Back Button" --> SCR04
-        SCR05 -- "Select 'I want advice'" --> SeekerPath["Seeker Flow (Home / Discovery Feed SCR-14)"]
-        SCR05 -- "Select 'I'm an expert'" --> ExpertPath["Expert Flow (Expert Application SCR-10)"]
+        SCR05 -- "Select 'I want advice'" --> Auth["AuthScreen (email sign up / sign in)"]
+        SCR05 -- "Select 'I'm an expert'" --> Auth
+        Auth -- "Seeker signs in" --> Experts["HomeScreen: Experts tab"]
+        Auth -- "Expert signs in" --> Profile["HomeScreen: Profile tab"]
+        Experts -- "Request" --> Sessions["HomeScreen: Sessions tab"]
+        Profile --> Sessions
+        Sessions -- "Open accepted session" --> Chat["ChatScreen"]
     end
 ```
 
 ---
 
 ### 2. SCR-01: Splash Screen & Credential Resolution Workflow
-Detailed ground-level execution flow for the animated brand entry screen in [`lib/screens/splash_screen.dart`](file:///c:/Users/hp/MentorLync/lib/screens/splash_screen.dart).
+Detailed ground-level execution flow for the animated brand entry screen in [`lib/screens/splash_screen.dart`](lib/screens/splash_screen.dart).
 
 ```mermaid
 flowchart TD
@@ -109,7 +126,7 @@ flowchart TD
 ---
 
 ### 3. SCR-02: Onboarding 1 — Find the Right Expert Workflow
-Ground-level execution of the mentor discovery value proposition screen in [`lib/screens/onboarding_screen_1_find_expert.dart`](file:///c:/Users/hp/MentorLync/lib/screens/onboarding_screen_1_find_expert.dart).
+Ground-level execution of the mentor discovery value proposition screen in [`lib/screens/onboarding_screen_1_find_expert.dart`](lib/screens/onboarding_screen_1_find_expert.dart).
 
 ```mermaid
 flowchart TD
@@ -119,7 +136,7 @@ flowchart TD
         Scaffold02 --> MentorCard["FeaturePreviewCard (_MentorPreviewCard)"]
         
         subgraph MentorPreviewCard_Structure ["Live Mentor Preview Card Architecture"]
-            MentorCard --> ScoreRow["AI Match Score (98% Match) + Instant Escrow Shield"]
+            MentorCard --> ScoreRow["'AI Match Score: 98% Match' + 'Request Session'"]
             MentorCard --> ProfileRow["_AvatarWithOnlineDot ('EV' + Green Online Dot) + Elena Vance + Rate ($120/session)"]
             MentorCard --> RatingRow["Star Rating (4.98, 142 reviews) + 'Available Today' Chip"]
             MentorCard --> TagsWrap["Tags Wrap: #B2B SaaS | #PLG Funnels | #Scale 50M+"]
@@ -143,7 +160,7 @@ flowchart TD
 ---
 
 ### 4. SCR-03: Onboarding 2 — In-App Chat, Voice & Video Workflow
-Ground-level execution of privacy and WebRTC in-app communication preview in [`lib/screens/onboarding_screen_2_chat_call.dart`](file:///c:/Users/hp/MentorLync/lib/screens/onboarding_screen_2_chat_call.dart).
+Ground-level execution of the chat and call preview in [`lib/screens/onboarding_screen_2_chat_call.dart`](lib/screens/onboarding_screen_2_chat_call.dart).
 
 ```mermaid
 flowchart TD
@@ -159,7 +176,7 @@ flowchart TD
             CallCard --> CallControls["Control Dock: Mute Button | Speaker (Active Teal) | Video Button"]
         end
 
-        Scaffold03 --> FeatureChips["Chips: 'WebRTC HD Audio & Video' + 'Transcript Protected'"]
+        Scaffold03 --> FeatureChips["Chips: 'Video Calls' + 'Private Chat'"]
         Scaffold03 --> HeadlineBlock03["OnboardingHeadlineBlock ('Chat, Call & Video — All In-App')"]
         Scaffold03 --> Dots03["OnboardingProgressDots (activeIndex: 1 / 3)"]
         Scaffold03 --> CTA03["OnboardingPrimaryButton ('Continue')"]
@@ -176,7 +193,7 @@ flowchart TD
 ---
 
 ### 5. SCR-04: Onboarding 3 — AI Co-Pilot & Agenda Synthesizer Workflow
-Ground-level execution of Gemini AI pre-session brief preview in [`lib/screens/onboarding_screen_3_ai_copilot.dart`](file:///c:/Users/hp/MentorLync/lib/screens/onboarding_screen_3_ai_copilot.dart).
+Ground-level execution of Gemini AI pre-session brief preview in [`lib/screens/onboarding_screen_3_ai_copilot.dart`](lib/screens/onboarding_screen_3_ai_copilot.dart).
 
 ```mermaid
 flowchart TD
@@ -212,7 +229,7 @@ flowchart TD
 ---
 
 ### 6. SCR-05: Role Selection Screen Workflow
-Ground-level execution for account type bifurcation in [`lib/main.dart`](file:///c:/Users/hp/MentorLync/lib/main.dart).
+Ground-level execution for account type bifurcation in [`lib/main.dart`](lib/main.dart).
 
 ```mermaid
 flowchart TD
@@ -235,45 +252,81 @@ flowchart TD
             CardExpert --> ExpertCopy["'Monetize your knowledge, host private calls, and advise ambitious operators'"]
         end
 
-        Scaffold05 --> EscrowFooter["Footer: 'Protected by MentorLync Escrow Guarantee'"]
+        Scaffold05 --> RoleFooter["Footer: 'You can change your role later from the Profile tab'"]
     end
 
     subgraph UserDecisions_SCR05 ["Account Selection Handling"]
         AppBar05 -- "Tap Back" --> PopRoute["Navigator.pop() -> Returns to Onboarding 3"]
-        CardSeeker -- "Tap Seeker Card" --> SeekerAction["Dispatch Seeker Payload -> Routes to Discovery Catalog (SCR-14)"]
-        CardExpert -- "Tap Expert Card" --> ExpertAction["Dispatch Expert Payload -> Routes to Expert KYC Step 1 (SCR-10)"]
+        CardSeeker -- "Tap Seeker Card" --> SeekerAction["Navigator.push(AuthScreen(asExpert: false))"]
+        CardExpert -- "Tap Expert Card" --> ExpertAction["Navigator.push(AuthScreen(asExpert: true))"]
     end
 ```
 
 ---
 
-## Project Specifications
+## Project Specifications & Current Scope
 
-Full documentation specifications converted from official project deliverables:
-- **[Product Requirements Document (PRD)](MentorLync_PRD.md)**
-- **[Software Requirements Specification (SRS)](MentorLync_SRS.md)**
-- **[Technical Requirements Document (TRD)](MentorLync_TRD.md)**
-- **[UI/UX Screen Specifications](Desighn.md)**
+The planning documents in [`docs/`](docs/) describe the full product, including parts that are not built yet:
+- **[Product Requirements Document (PRD)](docs/MentorLync_PRD.md)**
+- **[Software Requirements Specification (SRS)](docs/MentorLync_SRS.md)**
+- **[Technical Requirements Document (TRD)](docs/MentorLync_TRD.md)**
+- **[UI/UX Screen Specifications](docs/Design.md)**
+
+### Built
+
+- Splash screen, three onboarding screens and role selection
+- Email sign up and sign in with Supabase Auth
+- Expert profiles and a list of experts to choose from
+- Session requests that an expert can accept or decline
+- Real time chat for accepted sessions, using Supabase Realtime
+- A video call button that opens a Jitsi Meet room in the browser or the Jitsi app
+- An AI summary of the chat with action items, through a Supabase Edge Function and the Groq API
+- Row level security on all three tables, so only the two people in a session can read its request and messages
+
+There is one widget test, which checks that the app opens on the splash screen. The sign in, session and chat code has no automated tests yet.
+
+### Planned
+
+- Calls inside the app (WebRTC)
+- Credits, payments and escrow
+- Expert identity checks
+- Safety reporting
+- An AI agenda before each session
 
 ---
 
 ## Getting Started
 
 ### Prerequisites
-- Flutter SDK `^3.12.2` / `^3.44.0`
+- A Flutter SDK that includes Dart 3.12.2 or later
 - Android Studio / Xcode
 
-### Installation & Execution
+### Set up the backend
+
+1. Create a new [Supabase](https://supabase.com) project.
+2. Open the SQL Editor and run [`supabase/schema.sql`](supabase/schema.sql).
+3. For the AI summary, add a Groq API key and deploy the function with the Supabase CLI:
+
 ```bash
-# Get dependencies
-flutter pub get
-
-# Run static analysis
-flutter analyze
-
-# Run tests
-flutter test
-
-# Launch on emulator/device
-flutter run
+supabase secrets set GROQ_API_KEY=your-key
+supabase functions deploy session-summary
 ```
+
+### Run the app
+
+```bash
+flutter pub get
+flutter run --dart-define=SUPABASE_URL=your-project-url --dart-define=SUPABASE_ANON_KEY=your-anon-key
+```
+
+Without the two Supabase values the app still opens, but it stops at sign in with a message.
+
+### Check the code
+
+```bash
+flutter analyze
+flutter test
+```
+
+## License
+Licensed under the [MIT License](LICENSE).

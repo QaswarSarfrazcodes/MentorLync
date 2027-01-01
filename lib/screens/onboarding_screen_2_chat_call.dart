@@ -52,11 +52,11 @@ class OnboardingChatCallScreen extends StatelessWidget {
                 children: const [
                   _FeatureChip(
                     icon: Icons.bolt,
-                    label: 'WebRTC HD Audio & Video',
+                    label: 'Video Calls',
                   ),
                   _FeatureChip(
                     icon: Icons.shield_outlined,
-                    label: 'Transcript Protected',
+                    label: 'Private Chat',
                   ),
                 ],
               ),

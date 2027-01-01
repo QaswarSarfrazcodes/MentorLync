@@ -53,8 +53,8 @@ class OnboardingFindExpertScreen extends StatelessWidget {
                 headline: 'Find the Right Expert, Faster',
                 body:
                     'Connect 1:1 with vetted executive leaders and '
-                    'operators across SaaS, tech, and venture. Instant '
-                    'bookings protected by escrow guarantee.',
+                    'operators across SaaS, tech, and venture. Send a '
+                    'session request in seconds.',
               ),
               const Spacer(),
               const Center(child: OnboardingProgressDots(activeIndex: 0)),
@@ -109,7 +109,7 @@ class _MentorPreviewCard extends StatelessWidget {
                     color: MentorLyncColors.inkFaint,
                   ),
                   SizedBox(width: 4),
-                  Text('Instant Escrow', style: MentorLyncText.caption),
+                  Text('Request Session', style: MentorLyncText.caption),
                 ],
               ),
             ],

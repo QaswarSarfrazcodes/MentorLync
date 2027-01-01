@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'core/backend.dart';
+import 'screens/auth_screen.dart';
 
 import 'screens/onboarding_screen_1_find_expert.dart';
 import 'screens/onboarding_screen_2_chat_call.dart';
@@ -7,8 +11,11 @@ import 'screens/splash_screen.dart';
 import 'theme/mentorlync_colors.dart';
 import 'widgets/onboarding_common.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (backendConfigured) {
+    await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
+  }
   runApp(const MentorLyncApp());
 }
 
@@ -148,14 +155,8 @@ class RoleSelectionScreen extends StatelessWidget {
                 badge: 'SEEKER',
                 icon: Icons.person_search_rounded,
                 isRecommended: true,
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Seeker role selected! Connecting to catalog...'),
-                      backgroundColor: MentorLyncColors.teal,
-                    ),
-                  );
-                },
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const AuthScreen(asExpert: false))),
               ),
               const SizedBox(height: 16),
               _RoleCard(
@@ -165,19 +166,13 @@ class RoleSelectionScreen extends StatelessWidget {
                 badge: 'EXPERT',
                 icon: Icons.verified_user_rounded,
                 isRecommended: false,
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Expert onboarding selected!'),
-                      backgroundColor: MentorLyncColors.teal,
-                    ),
-                  );
-                },
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const AuthScreen(asExpert: true))),
               ),
               const Spacer(),
               const Center(
                 child: Text(
-                  'Protected by MentorLync Escrow Guarantee',
+                  'You can change your role later from the Profile tab',
                   style: MentorLyncText.caption,
                 ),
               ),
